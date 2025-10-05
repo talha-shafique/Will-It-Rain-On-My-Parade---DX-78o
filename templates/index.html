@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Weather Probability Dashboard - Will It Rain On My Parade?{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="text-center">
+                <h1 class="display-4 text-primary mb-3">
+                    <i class="fas fa-cloud-sun"></i> Will It Rain On My Parade?
+                </h1>
+                <p class="lead">Plan your outdoor events with NASA satellite weather data</p>
+                <p class="text-muted">Get weather probabilities based on decades of historical observations</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-map-marker-alt"></i> Plan Your Event</h4>
+                </div>
+                <div class="card-body">
+                    <form id="weatherForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="eventDate" class="form-label">Event Date</label>
+                                <input type="date" class="form-control" id="eventDate" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="locationInput" class="form-label">Location Name (Optional)</label>
+                                <input type="text" class="form-control" id="locationInput" 
+                                       placeholder="e.g., New York, London, or coordinates">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="latitude" class="form-label">Latitude</label>
+                                <input type="number" class="form-control" id="latitude" 
+                                       step="0.000001" min="-90" max="90" 
+                                       placeholder="e.g., 40.7128" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="longitude" class="form-label">Longitude</label>
+                                <input type="number" class="form-control" id="longitude" 
+                                       step="0.000001" min="-180" max="180" 
+                                       placeholder="e.g., -74.0060" required>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-search"></i> Analyze Weather Probabilities
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-map"></i> Select Location on Map</h4>
+                </div>
+                <div class="card-body">
+                    <div id="map" style="height: 400px;"></div>
+                    <p class="text-muted mt-2">
+                        <small>Click anywhere on the map to set your event location coordinates</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" style="display: none;">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h4 class="alert-heading">
+                        <i class="fas fa-chart-bar"></i> Weather Analysis Results
+                    </h4>
+                    <div id="resultsSummary"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Probability Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-cloud-rain fa-2x text-primary mb-2"></i>
+                        <h5 class="card-title">Rain Probability</h5>
+                        <h2 class="text-primary" id="rainProb">-%</h2>
+                        <small class="text-muted" id="heavyRainProb">Heavy rain: -%</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-thermometer-full fa-2x text-danger mb-2"></i>
+                        <h5 class="card-title">Hot Weather</h5>
+                        <h2 class="text-danger" id="hotProb">-%</h2>
+                        <small class="text-muted" id="veryHotProb">Extreme heat: -%</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-snowflake fa-2x text-info mb-2"></i>
+                        <h5 class="card-title">Cold Weather</h5>
+                        <h2 class="text-info" id="coldProb">-%</h2>
+                        <small class="text-muted" id="veryColdProb">Extreme cold: -%</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-wind fa-2x text-success mb-2"></i>
+                        <h5 class="card-title">High Winds</h5>
+                        <h2 class="text-success" id="windProb">-%</h2>
+                        <small class="text-muted" id="veryWindyProb">Very windy: -%</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3" id="dustyProbCard" style="display: none;">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-smog fa-2x text-warning mb-2"></i>
+                        <h5 class="card-title">Dusty Conditions</h5>
+                        <h2 class="text-warning" id="dustyProb">-%</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3" id="snowyProbCard" style="display: none;">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-snowflake fa-2x text-info mb-2"></i>
+                        <h5 class="card-title">Snowy Conditions</h5>
+                        <h2 class="text-info" id="snowyProb">-%</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3" id="deepSnowProbCard" style="display: none;">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-mountain fa-2x text-primary mb-2"></i>
+                        <h5 class="card-title">Deep Snow Conditions</h5>
+                        <h2 class="text-primary" id="deepSnowProb">-%</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3" id="uncomfortableProbCard" style="display: none;">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-thermometer-half fa-2x text-danger mb-2"></i>
+                        <h5 class="card-title">Uncomfortable Conditions</h5>
+                        <h2 class="text-danger" id="uncomfortableProb">-%</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Weather Probabilities Overview</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="probabilityChart"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Historical Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="historicalStats"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Climate Trends -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-chart-line"></i> Climate Trends</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="climateTrends"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Series Charts -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-chart-area"></i> Time Series Data</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="timeSeriesParam" class="form-label">Select Parameter:</label>
+                                <select class="form-select" id="timeSeriesParam">
+                                    <option value="T2M">Temperature (2m)</option>
+                                    <option value="PRECTOTCORR">Precipitation</option>
+                                    <option value="WS10M_MAX">Max Wind Speed (10m)</option>
+                                    <option value="RH2M">Relative Humidity (2m)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <button class="btn btn-primary" id="fetchTimeSeries">Fetch Time Series</button>
+                            </div>
+                        </div>
+                        <div id="timeSeriesChart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Download Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-download"></i> Download Data</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>Export your weather analysis results for further use:</p>
+                        <button class="btn btn-success" id="downloadCsv">
+                            <i class="fas fa-file-csv"></i> Download as CSV
+                        </button>
+                        <button class="btn btn-info" id="downloadJson">
+                            <i class="fas fa-file-code"></i> Download as JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Section -->
+    <div class="row mb-4" id="about">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0"><i class="fas fa-satellite"></i> About This Project</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5>NASA Space Apps Challenge 2025</h5>
+                            <p>This application helps you plan outdoor events by providing weather probability forecasts based on decades of NASA satellite observations. Unlike traditional weather forecasts that predict conditions a few days ahead, our tool uses historical patterns to estimate the likelihood of various weather conditions months in advance.</p>
+
+                            <h6>Key Features:</h6>
+                            <ul>
+                                <li>Weather probabilities based on 40+ years of NASA POWER data</li>
+                                <li>Interactive map for location selection</li>
+                                <li>Climate trend analysis</li>
+                                <li>Downloadable results in CSV and JSON formats</li>
+                                <li>Global coverage with high-resolution data</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Data Sources:</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-satellite"></i> NASA POWER Project</li>
+                                <li><i class="fas fa-database"></i> MERRA-2 Reanalysis</li>
+                                <li><i class="fas fa-globe"></i> Global Coverage (1981-present)</li>
+                                <li><i class="fas fa-ruler"></i> 0.5° × 0.625° Resolution</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    initializeMap();
+    initializeFormHandlers();
+});
+</script>
+{% endblock %}
